@@ -35,6 +35,9 @@ struct MainView: View {
         .sheet(isPresented: $model.isShowingBrowser) {
             LoginBrowser(address: model.address) { model.address = $0 }
         }
+        .sheet(item: Binding(get: { model.login }, set: { _ in })) { question in
+            LoginSheet(request: question.request) { model.answerLogin($0) }
+        }
         .alert("SiteSpool", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {
             Button("OK") {}
         } message: { Text(model.problem ?? "") }

@@ -72,11 +72,11 @@ open -a "$PWD/dist/SiteSpool.app" "$WORK/login.sitespool"
 wait_for "third document" 'ui "name of front window" | grep -q login'
 sleep 1
 ui 'keystroke return using command down'
-wait_for "login dialog" 'ui "exists (first window whose subrole is \"AXDialog\")" 2>/dev/null | grep -q true'
+wait_for "login sheet" 'ui "exists sheet 1 of front window" 2>/dev/null | grep -q true'
 sleep 1; shot 5-login
-ui 'keystroke "me"'; ui 'keystroke tab'; ui 'keystroke "pw"'; ui 'keystroke return'
+ui 'keystroke "me"'; ui 'keystroke tab'; ui 'keystroke "pw"'; sleep 1; ui 'keystroke return'
 wait_for "login" 'grep -q welcome "$OUT/auth.html" 2>/dev/null'
-sleep 1
+sleep 1; shot 5-logged-in
 
 echo "6. Links from other apps fill in the address without starting"
 open "sitespool://example.com/from-link"

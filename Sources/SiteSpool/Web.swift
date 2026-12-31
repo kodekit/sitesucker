@@ -194,37 +194,51 @@ private struct WebViewHolder: NSViewRepresentable {
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 }
 
-/// Answers HTTP logins from the keychain, or asks.
-@MainActor
-enum LoginPrompt {
-    static func credential(for r: AuthRequest) async -> LoginCredential? {
-        if r.failures == 0, let saved = Keychain.find(r) { return saved }
-        let alert = NSAlert()
-        alert.messageText = "Log in to \(r.isProxy ? "the proxy " : "")\(r.host)"
-        var info = r.realm.isEmpty ? "" : "The website calls this area “\(r.realm.prefix(100))”. "
-        if r.failures > 0 { info = "The name or password was not accepted. " + info }
-        alert.informativeText = info + (r.isSecure ? "Your login is sent securely." : "Your password will be sent without encryption.")
-        alert.addButton(withTitle: "Log In")
-        alert.addButton(withTitle: "Skip")
-        let name = NSTextField(frame: NSRect(x: 0, y: 58, width: 260, height: 24))
-        name.placeholderString = "Name"
-        let password = NSSecureTextField(frame: NSRect(x: 0, y: 28, width: 260, height: 24))
-        password.placeholderString = "Password"
-        let remember = NSButton(checkboxWithTitle: "Remember in my keychain", target: nil, action: nil)
-        remember.frame = NSRect(x: 0, y: 0, width: 260, height: 20)
-        let box = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 82))
-        box.subviews = [name, password, remember]
-        name.nextKeyView = password
-        alert.accessoryView = box
-        alert.window.initialFirstResponder = name
-        guard alert.runModal() == .alertFirstButtonReturn, !name.stringValue.isEmpty else { return nil }
-        let c = LoginCredential(user: name.stringValue, password: password.stringValue)
-        if remember.state == .on { Keychain.save(c, r) }
-        return c
+/// A question for an HTTP login, waiting for its answer.
+struct LoginQuestion: Identifiable {
+    let id = UUID()
+    let request: AuthRequest
+    let answer: CheckedContinuation<LoginCredential?, Never>
+}
+
+struct LoginSheet: View {
+    let request: AuthRequest
+    let answer: (LoginCredential?) -> Void
+    @State private var name = ""
+    @State private var password = ""
+    @State private var remember = false
+    @FocusState private var nameFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Log in to \(request.isProxy ? "the proxy " : "")\(request.host)").font(.headline)
+            if request.failures > 0 { Text("The name or password was not accepted.").foregroundStyle(.red) }
+            Text((request.realm.isEmpty ? "" : "The website calls this area “\(request.realm.prefix(100))”. ")
+                + (request.isSecure ? "Your login is sent securely." : "Your password will be sent without encryption."))
+                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            TextField("Name", text: $name).focused($nameFocused)
+            SecureField("Password", text: $password)
+            Toggle("Remember in my keychain", isOn: $remember)
+            HStack {
+                Spacer()
+                Button("Skip", role: .cancel) { answer(nil) }.keyboardShortcut(.cancelAction)
+                Button("Log In") {
+                    let c = LoginCredential(user: name, password: password)
+                    if remember { Keychain.save(c, request) }
+                    answer(c)
+                }
+                .keyboardShortcut(.defaultAction).disabled(name.isEmpty)
+            }
+        }
+        .textFieldStyle(.roundedBorder)
+        .padding(20)
+        .frame(width: 360)
+        .interactiveDismissDisabled()
+        .onAppear { nameFocused = true }
     }
 }
 
-private enum Keychain {
+enum Keychain {
     private static func query(_ r: AuthRequest) -> [String: Any] {
         [kSecClass as String: kSecClassInternetPassword, kSecAttrServer as String: r.host, kSecAttrPort as String: r.port,
          kSecAttrSecurityDomain as String: r.realm, kSecAttrLabel as String: "SiteSpool: \(r.host)"]

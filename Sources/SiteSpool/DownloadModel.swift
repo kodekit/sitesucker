@@ -37,6 +37,7 @@ final class DownloadModel: ObservableObject {
     @Published var isShowingSettings = false
     @Published var isShowingBrowser = false
     @Published var problem: String?
+    @Published private(set) var login: LoginQuestion?
 
     /// Called with true for changes worth saving.
     var onChange: ((Bool) -> Void)?
@@ -112,6 +113,7 @@ final class DownloadModel: ObservableObject {
 
     func stop() {
         stopRequested = true
+        answerLogin(nil)
         guard let crawler else { return }
         Task { await crawler.stop() }
     }
@@ -170,6 +172,22 @@ final class DownloadModel: ObservableObject {
         UserDefaults.standard.removeObject(forKey: "history")
     }
 
+    // MARK: Logins
+
+    /// Uses the keychain first, then asks. Several questions are asked one after another.
+    private func credential(for request: AuthRequest) async -> LoginCredential? {
+        if request.failures == 0, let saved = Keychain.find(request) { return saved }
+        while login != nil { try? await Task.sleep(for: .milliseconds(200)) }
+        guard isRunning, !stopRequested else { return nil }
+        return await withCheckedContinuation { login = LoginQuestion(request: request, answer: $0) }
+    }
+
+    func answerLogin(_ credential: LoginCredential?) {
+        guard let question = login else { return }
+        login = nil
+        question.answer.resume(returning: credential)
+    }
+
     // MARK: Running
 
     private func run(from first: URL) async {
@@ -201,7 +219,7 @@ final class DownloadModel: ObservableObject {
         let cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies()
         guard !stopRequested else { return }
         let crawler = Crawler(url: url, destination: destination, settings: settings, cookies: cookies,
-                              renderer: settings.renderPages ? WebRenderer.shared : nil) { await LoginPrompt.credential(for: $0) }
+                              renderer: settings.renderPages ? WebRenderer.shared : nil) { [weak self] in await self?.credential(for: $0) }
         self.crawler = crawler
         let began = Date()
         let run = Task.detached(priority: .utility) { await crawler.run() }
@@ -217,6 +235,7 @@ final class DownloadModel: ObservableObject {
             }
         }
         await run.value
+        answerLogin(nil)
         poll.cancel()
         await poll.value
         await refresh()
