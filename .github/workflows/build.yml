@@ -18,6 +18,15 @@ jobs:
       - run: swift test
         if: ${{ !contains(github.event.head_commit.message, '[ui only]') }}
       - run: scripts/ui-test.sh
+      - name: control
+        if: failure()
+        run: |
+          pkill -x SiteSpool || true
+          echo hi > /tmp/ctl.txt; open -a TextEdit /tmp/ctl.txt; sleep 15
+          osascript -e 'tell application "System Events" to tell process "TextEdit" to get name of windows' || true
+          sample TextEdit 1 2>/dev/null | grep -E 'IconRef|_defaultDocumentIcon|mach_msg|xpc|ISIcon' | head -20
+          ps aux | grep -i icon | grep -v grep
+          screencapture -x dist/screenshots/control.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:

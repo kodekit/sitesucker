@@ -12,7 +12,7 @@ fail() {
     shot failure || true
     ui 'get {name, role description} of windows' || true
     log show --last 2m --style compact --predicate 'process == "SiteSpool" AND messageType IN {"error", "fault", "default"}' 2>/dev/null | cut -c1-260 | tail -80 || true
-    sample SiteSpool 1 2>/dev/null | sed -n '/Call graph/,/Total number/p' | head -40 || true
+    sample SiteSpool 1 2>/dev/null | sed -n '/Call graph/,/Total number/p' | head -90 | tail -62 || true
     exit 1
 }
 shot() { screencapture -x "$SHOTS/$1.png"; }
