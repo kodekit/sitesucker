@@ -16,7 +16,7 @@ jobs:
       - run: sw_vers; uname -m; swift --version
       - run: scripts/build-app.sh
       - run: swift test
-        if: ${{ !contains(github.event.head_commit.message, "[ui only]") }}
+        if: ${{ !contains(github.event.head_commit.message, '[ui only]') }}
       - run: scripts/ui-test.sh
       - uses: actions/upload-artifact@v4
         if: always()
