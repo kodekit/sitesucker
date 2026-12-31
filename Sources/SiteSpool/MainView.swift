@@ -172,8 +172,8 @@ struct MainView: View {
             TableColumn("Time") { Text($0.date, format: .dateTime.hour().minute().second()).monospacedDigit().foregroundStyle(.secondary) }.width(80)
             TableColumn("Message") { e in
                 Text(e.message).foregroundStyle(color(e.kind)).help(e.message)
-            }.width(min: 120, ideal: 270)
-            TableColumn("Address") { e in Text(e.url ?? "").truncationMode(.middle).help(e.url ?? "") }.width(min: 160, ideal: 360)
+            }.width(min: 120, ideal: 240)
+            TableColumn("Address") { e in Text(e.url ?? "").truncationMode(.middle).help(e.url ?? "") }.width(min: 160, ideal: 320)
             TableColumn("Size") { e in Text(e.size.map { $0.formatted(.byteCount(style: .file)) } ?? "").monospacedDigit() }.width(70)
         }
         .contextMenu(forSelectionType: LogEntry.ID.self) { ids in

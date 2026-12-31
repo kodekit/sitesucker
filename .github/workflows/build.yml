@@ -17,12 +17,15 @@ jobs:
       - run: scripts/build-app.sh
       - run: swift test
         if: ${{ !contains(github.event.head_commit.message, '[ui only]') }}
-      - name: Check the runner's icon service with TextEdit
+      - name: Wait for the runner's icon service
+        # On a fresh runner it blocks every app that shows a document icon, TextEdit included.
         run: |
-          echo hi > /tmp/control.txt; open -a TextEdit /tmp/control.txt; sleep 12
-          if sample TextEdit 1 2>/dev/null | grep -q 'ISIcon'; then echo "Icon service hangs without SiteSpool"; else echo "Icon service works"; fi
+          echo hi > /tmp/control.txt; open -a TextEdit /tmp/control.txt
+          for i in $(seq 40); do
+            sleep 5
+            if ! sample TextEdit 1 2>/dev/null | grep -q ISIcon; then echo "Icon service ready after $i checks"; break; fi
+          done
           pkill -9 -x TextEdit || true
-          sudo killall -9 iconservicesd iconservicesagent || true
       - run: scripts/ui-test.sh
       - uses: actions/upload-artifact@v4
         if: always()

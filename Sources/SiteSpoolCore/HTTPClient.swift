@@ -154,7 +154,7 @@ final class HTTPClient: NSObject, URLSessionDataDelegate, @unchecked Sendable {
             return completionHandler(.cancel)
         }
         if let max = t.maxBytes, let length = info.contentLength, length > max {
-            t.failure = FetchError.rejected("it is larger than the maximum file size")
+            t.failure = FetchError.rejected("larger than the maximum file size")
             return completionHandler(.cancel)
         }
         do {
@@ -171,7 +171,7 @@ final class HTTPClient: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         guard let t = transfer(dataTask), t.failure == nil else { return }
         let total = lock.withLock { t.received += Int64(data.count); return t.received }
         if let max = t.maxBytes, total > max {
-            t.failure = FetchError.rejected("it is larger than the maximum file size")
+            t.failure = FetchError.rejected("larger than the maximum file size")
             dataTask.cancel()
             return
         }

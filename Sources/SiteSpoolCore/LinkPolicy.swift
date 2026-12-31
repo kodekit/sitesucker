@@ -73,14 +73,14 @@ struct LinkPolicy: Sendable {
     /// Why a link is not downloaded, or nil if it is.
     func rejection(_ url: URL, isPage: Bool, nofollow: Bool, level: Int, fromInside: Bool) -> String? {
         let s = url.absoluteString
-        if !allowPrivate, URLTools.isPrivateHost(url.host ?? "") { return "it points to a private network address" }
-        if excludes.contains(where: { $0.matches(s) }) { return "it is excluded by the URL settings" }
+        if !allowPrivate, URLTools.isPrivateHost(url.host ?? "") { return "private network address" }
+        if excludes.contains(where: { $0.matches(s) }) { return "excluded by your settings" }
         if !isPage, settings.includeSupportingFiles { return nil }
-        if Self.logout.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil { return "it looks like a sign-out link" }
-        if nofollow, !settings.ignoreNofollow { return "of a nofollow rule" }
-        if isPage, settings.limitLevels, level > settings.maxLevels { return "the level limit is exceeded" }
+        if Self.logout.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil { return "looks like a sign-out link" }
+        if nofollow, !settings.ignoreNofollow { return "marked nofollow" }
+        if isPage, settings.limitLevels, level > settings.maxLevels { return "beyond the level limit" }
         if includes.contains(where: { $0.matches(s) }) { return nil }
         if isInside(url) || (settings.constraint == .hostPlusOne && fromInside) { return nil }
-        return "it is outside the URL constraint"
+        return "outside the chosen website"
     }
 }

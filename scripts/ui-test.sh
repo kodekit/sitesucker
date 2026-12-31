@@ -17,7 +17,7 @@ fail() {
 }
 shot() { screencapture -x "$SHOTS/$1.png"; }
 ui() { osascript -e "tell application \"System Events\" to tell process \"SiteSpool\"" -e "$1" -e "end tell"; }
-wait_for() { for _ in $(seq 60); do if eval "$2"; then return; fi; sleep 0.5; done; fail "$1"; }
+wait_for() { for _ in $(seq 240); do if eval "$2"; then return; fi; sleep 0.5; done; fail "$1"; }
 
 mkfifo "$WORK/in"
 python3 Tests/SiteSpoolCoreTests/fixture_server.py < "$WORK/in" > "$WORK/port" &
@@ -65,7 +65,6 @@ wait_for "content made by JavaScript" 'grep -q "made by script" "$OUT/js.html" 2
 wait_for "PDF" '[ -s "$OUT/127.0.0.1.pdf" ]'
 [ -f "$OUT/from-script.html" ] || fail "link made by JavaScript"
 sleep 1; shot 4-webkit-pdf
-# The log records a failed render as a warning; none is acceptable here.
 
 echo "5. HTTP login"
 document login /auth ''
@@ -73,7 +72,8 @@ open -a "$PWD/dist/SiteSpool.app" "$WORK/login.sitespool"
 wait_for "third document" 'ui "name of front window" | grep -q login'
 sleep 1
 ui 'keystroke return using command down'
-sleep 3; shot 5-login
+wait_for "login dialog" 'ui "exists (first window whose subrole is \"AXDialog\")" 2>/dev/null | grep -q true'
+sleep 1; shot 5-login
 ui 'keystroke "me"'; ui 'keystroke tab'; ui 'keystroke "pw"'; ui 'keystroke return'
 wait_for "login" 'grep -q welcome "$OUT/auth.html" 2>/dev/null'
 sleep 1

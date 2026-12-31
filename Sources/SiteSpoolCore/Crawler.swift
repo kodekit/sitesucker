@@ -330,7 +330,7 @@ public actor Crawler {
         if !settings.ignoreRobots {
             phase(item, "Checking")
             guard await robots(for: url).allows(url) else {
-                skip(url, "of a robots.txt rule")
+                skip(url, "blocked by robots.txt")
                 return .outcome(.done)
             }
         }
@@ -362,7 +362,7 @@ public actor Crawler {
                     let type = MediaTypes.effectiveType(header: info["content-type"], url: url)
                     // Pages and style sheets are always read, because they lead to other files.
                     if MediaTypes.isHTML(type) || MediaTypes.isCSS(type) || MediaTypes.isWanted(type, settings) { return nil }
-                    return "its file type (\(type)) is not allowed"
+                    return "file type \(type) is not wanted"
                 }
                 bytes += size
                 switch info.status {
@@ -425,13 +425,13 @@ public actor Crawler {
     }
 
     private func cancelled(_ item: Item, _ url: URL) -> Outcome {
-        if userSkipped.contains(item.id) { skip(url, "you skipped it") }
+        if userSkipped.contains(item.id) { skip(url, "by you") }
         return .done
     }
 
     /// Keeps the file from an earlier download, but still follows its links.
     private func reuse(_ record: Manifest.Record, _ item: Item, _ url: URL) -> Outcome {
-        log(.skipped, "Not downloaded because the stored copy is current", url: url, path: record.path)
+        log(.skipped, "Kept: the stored copy is current", url: url, path: record.path)
         if MediaTypes.isHTML(record.type) { pages.append(record.path) }
         follow(record.links.compactMap(manifest.unpack), item, url, record.type)
         return .saved
@@ -481,11 +481,11 @@ public actor Crawler {
 
         if !isError { follow(links, item, url, type) }
         guard MediaTypes.isWanted(type, settings) else {
-            skip(url, "its file type (\(type)) is not allowed; its links were read")
+            skip(url, "only its links were read (\(type))")
             return .done
         }
         if !isText, settings.minFileSizeKB > 0, size < Int64(settings.minFileSizeKB) * 1024 {
-            skip(url, "it is smaller than the minimum file size")
+            skip(url, "smaller than the minimum file size")
             return .done
         }
 
@@ -507,7 +507,7 @@ public actor Crawler {
                     // Not from an earlier download of ours. Leave it alone.
                     record.localized = true
                     manifest.records[key] = record
-                    skip(url, "a file with its name already exists")
+                    skip(url, "a file with this name exists")
                     return .saved
                 }
                 var isFolder: ObjCBool = false
@@ -823,7 +823,7 @@ public actor Crawler {
 
     private func skip(_ url: URL, _ reason: String) {
         guard skipped.insert(url.absoluteString).inserted else { return }
-        log(.skipped, "Not downloaded because \(reason)", url: url)
+        log(.skipped, "Skipped: \(reason)", url: url)
     }
 
     private func log(_ kind: LogEntry.Kind, _ message: String, url: URL? = nil, path: String? = nil, size: Int64? = nil) {
