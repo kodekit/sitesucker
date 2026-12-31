@@ -7,7 +7,14 @@ cd "$(dirname "$0")/.."
 SHOTS="$PWD/dist/screenshots"
 WORK="$(mktemp -d)"
 mkdir -p "$SHOTS"
-fail() { echo "FAIL: $1"; shot failure || true; exit 1; }
+fail() {
+    echo "FAIL: $1"
+    shot failure || true
+    ui 'get {name, role description} of windows' || true
+    log show --last 2m --style compact --predicate 'process == "SiteSpool" AND messageType IN {"error", "fault", "default"}' 2>/dev/null | cut -c1-260 | tail -80 || true
+    sample SiteSpool 1 2>/dev/null | sed -n '/Call graph/,/Total number/p' | head -40 || true
+    exit 1
+}
 shot() { screencapture -x "$SHOTS/$1.png"; }
 ui() { osascript -e "tell application \"System Events\" to tell process \"SiteSpool\"" -e "$1" -e "end tell"; }
 wait_for() { for _ in $(seq 60); do if eval "$2"; then return; fi; sleep 0.5; done; fail "$1"; }
