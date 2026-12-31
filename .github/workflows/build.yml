@@ -17,16 +17,13 @@ jobs:
       - run: scripts/build-app.sh
       - run: swift test
         if: ${{ !contains(github.event.head_commit.message, '[ui only]') }}
-      - run: scripts/ui-test.sh
-      - name: control
-        if: failure()
+      - name: Check the runner's icon service with TextEdit
         run: |
-          pkill -x SiteSpool || true
-          echo hi > /tmp/ctl.txt; open -a TextEdit /tmp/ctl.txt; sleep 15
-          osascript -e 'tell application "System Events" to tell process "TextEdit" to get name of windows' || true
-          sample TextEdit 1 2>/dev/null | grep -E 'IconRef|_defaultDocumentIcon|mach_msg|xpc|ISIcon' | head -20
-          ps aux | grep -i icon | grep -v grep
-          screencapture -x dist/screenshots/control.png
+          echo hi > /tmp/control.txt; open -a TextEdit /tmp/control.txt; sleep 12
+          if sample TextEdit 1 2>/dev/null | grep -q 'ISIcon'; then echo "Icon service hangs without SiteSpool"; else echo "Icon service works"; fi
+          pkill -9 -x TextEdit || true
+          sudo killall -9 iconservicesd iconservicesagent || true
+      - run: scripts/ui-test.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
