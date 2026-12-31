@@ -51,7 +51,9 @@ sleep 2; shot 2-finished
 
 echo "3. Settings"
 ui 'keystroke "," using command down'
-sleep 2; shot 3-settings
+sleep 2; shot 3-settings-1
+ui 'keystroke tab' # focus the list of sections
+for n in 2 3 4 5 6 7; do ui 'key code 125'; sleep 0.7; shot 3-settings-$n; done
 ui 'key code 53'
 sleep 1
 
@@ -79,9 +81,14 @@ wait_for "login" 'grep -q welcome "$OUT/auth.html" 2>/dev/null'
 sleep 1; shot 5-logged-in
 
 echo "6. Links from other apps fill in the address without starting"
-open "sitespool://example.com/from-link"
+open "sitespool://example.com/"
 sleep 3; shot 6-link
 [ ! -d "$HOME/Sites/example.com" ] || fail "a link started a download"
+
+echo "7. A real HTTPS site downloads to the default folder"
+ui 'keystroke return using command down'
+wait_for "example.com" 'grep -q "Example Domain" "$HOME/Sites/example.com/index.html" 2>/dev/null'
+sleep 2; shot 7-https
 
 pgrep -x SiteSpool > /dev/null || fail "the app is no longer running"
 ui 'keystroke "q" using command down'
