@@ -59,6 +59,8 @@ class H(BaseHTTPRequestHandler):
             "/sm.xml.gz": ("application/gzip", gzip.compress(f'<urlset><url><loc>http://127.0.0.1:{port}/zipped</loc></url></urlset>'.encode())),
             "/zipped": html("zipped"),
             "/orphan?x=1&y=2": html("orphan"),
+            "/js": html('<p id="p"></p><script>document.getElementById("p").innerHTML = "made" + " by script <a href=/from-" + "script>x</a>";</script>'),
+            "/from-script": html("found"),
             "/many": html("".join(f'<a href="/n/{i}">{i}</a>' for i in range(300))),
             "/css/main.css?v=1": ("text/css", b'@import "extra.css"; @namespace url(http://www.w3.org/1999/xhtml);\n.a{background:url( ../img/css.png )} .b{src:url("/f/x.woff2?#iefix")} /* url(/no.png) */'),
             "/css/extra.css": ("text/css", b".z{background:url('../img/deep.png')}"),

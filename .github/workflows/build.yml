@@ -1,0 +1,26 @@
+name: Build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers; uname -m; swift --version
+      - run: scripts/build-app.sh
+      - run: swift test
+      - run: scripts/ui-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SiteSpool
+          path: |
+            dist/SiteSpool.dmg
+            dist/screenshots

@@ -12,7 +12,11 @@ var targets: [Target] = [
 
 // The engine also builds on Linux so it can be tested without a Mac. The app is macOS only.
 #if os(macOS)
-targets.append(.executableTarget(name: "SiteSpool", dependencies: ["SiteSpoolCore"]))
+targets.append(.executableTarget(
+    name: "SiteSpool",
+    dependencies: ["SiteSpoolCore"],
+    swiftSettings: [.swiftLanguageMode(.v5)]   // AppKit's document callbacks predate Swift concurrency
+))
 #endif
 
 let package = Package(

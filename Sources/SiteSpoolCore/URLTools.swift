@@ -127,7 +127,7 @@ public enum URLTools {
     }
 
     /// True for names and addresses that belong to this Mac or a local network.
-    static func isPrivateHost(_ host: String) -> Bool {
+    public static func isPrivateHost(_ host: String) -> Bool {
         let h = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         if h.contains(":") {
             return h == "::1" || h == "::" || h.hasPrefix("fc") || h.hasPrefix("fd") || h.hasPrefix("fe8") || h.hasPrefix("::ffff:")

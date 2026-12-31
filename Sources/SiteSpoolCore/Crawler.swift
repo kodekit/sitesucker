@@ -115,6 +115,9 @@ public actor Crawler {
         manifestFile = destination.appendingPathComponent(PathMapper.hostFolder(start), isDirectory: true).appendingPathComponent(Manifest.fileName)
     }
 
+    /// The folder inside the destination that holds this website.
+    public static func folderName(for url: URL) -> String { PathMapper.hostFolder(URLTools.normalize(url) ?? url) }
+
     // MARK: Control
 
     public func pause() {
@@ -131,7 +134,7 @@ public actor Crawler {
     }
 
     public func stop() {
-        guard state == .running || state == .paused else { return }
+        guard state == .ready || state == .running || state == .paused else { return }
         stopping = true
         for a in active.values { a.task.cancel() }
         wake()
