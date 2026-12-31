@@ -8,24 +8,31 @@ concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  mac:
+  test:
     runs-on: macos-26-intel
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: sw_vers; uname -m; swift --version
-      - run: scripts/build-app.sh
       - run: swift test
-        if: ${{ !contains(github.event.head_commit.message, '[ui only]') }}
+
+  app:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
       - name: Disable the runner's broken icon agent
         # It crash-loops without a GPU and blocks every app that asks for an icon, TextEdit included.
         # https://github.com/actions/runner-images/issues/14751
         run: |
+          sw_vers; uname -m; swift --version
           AGENT=com.apple.iconservices.iconservicesagent
           launchctl print "gui/$(id -u)" | grep -i iconservices || true
           launchctl disable "gui/$(id -u)/$AGENT" || true
           launchctl bootout "gui/$(id -u)/$AGENT" || true
+      - run: scripts/build-app.sh
+        timeout-minutes: 10
       - run: scripts/ui-test.sh
+        timeout-minutes: 12
       - uses: actions/upload-artifact@v4
         if: always()
         with:

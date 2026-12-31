@@ -43,6 +43,6 @@ On Linux only `swift test` works (engine).
 
 ## CI
 
-`.github/workflows/build.yml` runs on `macos-26-intel`. Put `[ui only]` in a commit message to skip unit tests. Artifacts hold the DMG and screenshots.
+`.github/workflows/build.yml` runs on `macos-26-intel`.. Artifacts hold the DMG and screenshots.
 
 The Intel runner's icon agent crash-loops and hangs every app that asks for an icon (actions/runner-images#14751). The workflow disables it, so icons look blank in screenshots. This is not an app bug: TextEdit hangs the same way.
