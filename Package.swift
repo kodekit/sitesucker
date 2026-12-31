@@ -22,5 +22,6 @@ targets.append(.executableTarget(
 let package = Package(
     name: "SiteSpool",
     platforms: [.macOS(.v15)],
+    products: [.library(name: "SiteSpoolCore", targets: ["SiteSpoolCore"])],
     targets: targets
 )

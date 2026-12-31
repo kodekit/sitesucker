@@ -1,5 +1,5 @@
 """A small website with awkward corners. Prints its port, then serves until stdin closes."""
-import base64, gzip, os, sys, threading
+import base64, gzip, os, socketserver, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
@@ -11,6 +11,7 @@ def html(body, head=""):
 
 class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    wbufsize = 65536   # one packet per response; otherwise delayed ACKs cost 40 ms each
     def log_message(self, *a): pass
 
     def send(self, status, ctype=None, body=b"", **headers):
@@ -93,7 +94,13 @@ class H(BaseHTTPRequestHandler):
         if path.split("?")[0].endswith((".png", ".gif", ".woff2", ".json")): return self.send(200, "image/png", PNG, Last_Modified=MOD)
         self.send(404, *html("not found"))
 
-s = ThreadingHTTPServer(("127.0.0.1", 0), H)
+class Server(ThreadingHTTPServer):
+    def server_bind(self):
+        # The inherited version looks up the host name, which takes 35 seconds on some Macs.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+s = Server(("127.0.0.1", 0), H)
 s.daemon_threads = True
 s.request_queue_size = 128
 print(s.server_address[1], flush=True)

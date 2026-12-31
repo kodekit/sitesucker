@@ -52,13 +52,16 @@ private final class Site {
         #expect(s.state == .finished)
         let h = site.host, o = "localhost_\(site.port)"
         let want: Set<String> = Set(["index.html", "about.html", "docs/index_a=1&b=2.html", "docs/sub/page.html", "new.html", "deep/1.html", "deep/2.html", "deep/3.html",
-            "fake/child.html", "css/main_v=1.css", "css/extra.css", "img/a.png", "img/b c.png", "img/lazy.gif", "img/real.png", "img/bg.png", "img/css.png", "img/deep.png",
+            "css/main_v=1.css", "css/extra.css", "img/a.png", "img/b c.png", "img/lazy.gif", "img/real.png", "img/bg.png", "img/css.png", "img/deep.png",
             "f/x.woff2", ".sitespool.json"].map { h + "/" + $0 } + ["\(o)/cdn/pic.png"])
         let tree = site.tree()
         #expect(want.subtracting(tree).isEmpty, "missing \(want.subtracting(tree))")
         // /fake is a file and a folder; Case and case differ only in case.
         let extra = tree.subtracting(want).map { $0.lowercased() }.sorted()
-        #expect(extra.count == 3 && extra.contains { $0.contains("case-2.html") } && extra.contains { $0.contains("/fake") }, "\(extra)")
+        #expect(extra.count == 4 && extra.contains(h + "/case.html") && extra.contains(h + "/case-2.html"), "\(extra)")
+        // Which one keeps its name depends on which arrives first.
+        let fake = Set(extra.filter { $0.contains("/fake") })
+        #expect(fake == [h + "/fake", h + "/fake_dir/child.html"] || fake == [h + "/fake-2", h + "/fake/child.html"], "\(extra)")
         #expect(s.errors == 1)  // /missing
         #expect(!s.newEntries.contains { $0.kind == .file && $0.url!.contains("private") })
 
