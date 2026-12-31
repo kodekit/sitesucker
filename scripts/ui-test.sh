@@ -17,7 +17,7 @@ fail() {
 }
 shot() { screencapture -x "$SHOTS/$1.png"; }
 ui() { osascript -e "tell application \"System Events\" to tell process \"SiteSpool\"" -e "$1" -e "end tell"; }
-wait_for() { for _ in $(seq 240); do if eval "$2"; then return; fi; sleep 0.5; done; fail "$1"; }
+wait_for() { for _ in $(seq 80); do if eval "$2"; then return; fi; sleep 0.5; done; fail "$1"; }
 
 mkfifo "$WORK/in"
 python3 Tests/SiteSpoolCoreTests/fixture_server.py < "$WORK/in" > "$WORK/port" &

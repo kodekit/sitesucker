@@ -76,7 +76,7 @@ final class SiteDocument: NSDocument {
             case #selector(addToQueue(_:)): return model.addressIsValid
             case #selector(saveLog(_:)): return !model.log.all.isEmpty
             case #selector(openPage(_:)): return model.startFile != nil
-            case #selector(startDownload(_:)), #selector(showSettings(_:)), #selector(showBrowser(_:)), #selector(showInFinder(_:)): return true
+            case #selector(showSettings(_:)), #selector(showBrowser(_:)), #selector(showInFinder(_:)): return true
             default: return super.validateUserInterfaceItem(item)
             }
         }

@@ -17,15 +17,14 @@ jobs:
       - run: scripts/build-app.sh
       - run: swift test
         if: ${{ !contains(github.event.head_commit.message, '[ui only]') }}
-      - name: Wait for the runner's icon service
-        # On a fresh runner it blocks every app that shows a document icon, TextEdit included.
+      - name: Disable the runner's broken icon agent
+        # It crash-loops without a GPU and blocks every app that asks for an icon, TextEdit included.
+        # https://github.com/actions/runner-images/issues/14751
         run: |
-          echo hi > /tmp/control.txt; open -a TextEdit /tmp/control.txt
-          for i in $(seq 40); do
-            sleep 5
-            if ! sample TextEdit 1 2>/dev/null | grep -q ISIcon; then echo "Icon service ready after $i checks"; break; fi
-          done
-          pkill -9 -x TextEdit || true
+          AGENT=com.apple.iconservices.iconservicesagent
+          launchctl print "gui/$(id -u)" | grep -i iconservices || true
+          launchctl disable "gui/$(id -u)/$AGENT" || true
+          launchctl bootout "gui/$(id -u)/$AGENT" || true
       - run: scripts/ui-test.sh
       - uses: actions/upload-artifact@v4
         if: always()

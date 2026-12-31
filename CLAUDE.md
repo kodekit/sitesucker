@@ -45,4 +45,4 @@ On Linux only `swift test` works (engine).
 
 `.github/workflows/build.yml` runs on `macos-26-intel`. Put `[ui only]` in a commit message to skip unit tests. Artifacts hold the DMG and screenshots.
 
-The runner's icon service (`iconservicesd`) hangs every app that opens a document for the first minutes, TextEdit included. The workflow waits for it before the UI test.
+The Intel runner's icon agent crash-loops and hangs every app that asks for an icon (actions/runner-images#14751). The workflow disables it, so icons look blank in screenshots. This is not an app bug: TextEdit hangs the same way.
